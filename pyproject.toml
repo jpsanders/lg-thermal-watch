@@ -28,7 +28,7 @@ classifiers = [
 ]
 dependencies = [
   "aiohttp>=3.9",
-  "thinqconnect==1.0.14",
+  "thinqconnect==1.0.15",
   "fastapi>=0.110",
   "uvicorn[standard]>=0.29",
 ]
