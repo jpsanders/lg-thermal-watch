@@ -192,9 +192,11 @@ def test_timezone_env_default(client: TestClient, paths: Path, monkeypatch: pyte
     assert response.json()["timezone"] == "Europe/Lisbon"
 
 
-def test_runtime_endpoint_tracks_sessions(client: TestClient) -> None:
+def test_runtime_endpoint_tracks_sessions(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """GET /api/runtime reports the open session, recent runs and monthly estimates."""
     tracker = api.get_runtime_tracker()
+    # The sessions below are of 11 November 2026, so the clock stands there too.
+    monkeypatch.setattr(tracker, "now_fn", lambda: datetime(2026, 11, 11, 10, 30, tzinfo=timezone.utc))
     logger = api._temp_logger
     assert logger is not None and tracker.observe in logger.status_observers  # wired to the status polls
     tracker.observe("2026-11-11T10:00:00+00:00", {"operation": {"airConOperationMode": "POWER_ON"}})
@@ -203,8 +205,7 @@ def test_runtime_endpoint_tracks_sessions(client: TestClient) -> None:
     assert body["current"]["source"] == "manual"
     assert body["estimate"] is True
     assert body["avg_power_kw"] == 1.0
-    this_month = datetime.now(timezone.utc).strftime("%Y-%m")
-    assert body["monthly"] and body["monthly"][-1]["month"] == this_month
+    assert body["monthly"] and body["monthly"][-1]["month"] == "2026-11"
     tracker.observe("2026-11-11T10:20:00+00:00", {"operation": {"airConOperationMode": "POWER_OFF"}})
     body = client.get("/api/runtime").json()
     assert body["current"] is None
